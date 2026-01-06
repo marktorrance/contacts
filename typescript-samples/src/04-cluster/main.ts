@@ -13,6 +13,12 @@
  * - OS load-balances incoming connections across workers
  * - If a worker dies, master can spawn a replacement
  *
+ * ASYNC/AWAIT PATTERNS DEMONSTRATED:
+ * - Converting event-based cluster API to Promise-based
+ * - Promise.all() for waiting on multiple worker events
+ * - async/await for graceful shutdown
+ * - Combining callbacks with modern async patterns
+ *
  * USE CASES:
  * - HTTP/HTTPS servers
  * - WebSocket servers
@@ -103,20 +109,35 @@ if (cluster.isPrimary) {
     }
   });
 
-  // Graceful shutdown
-  process.on('SIGINT', () => {
-    console.log('\n\n🛑 Shutting down cluster...');
+  // Graceful shutdown with async/await pattern
+  process.on('SIGINT', async () => {
+    console.log('\n\n🛑 Shutting down cluster gracefully...');
 
-    // Disconnect all workers
-    for (const id in cluster.workers) {
-      cluster.workers[id]?.disconnect();
-    }
+    try {
+      // ASYNC/AWAIT LEARNING: Create promises for each worker disconnection
+      const disconnectPromises = Object.values(cluster.workers || {})
+        .filter((worker): worker is import('cluster').Worker => worker !== undefined)
+        .map(worker => {
+          return new Promise<void>((resolve) => {
+            worker.on('disconnect', () => {
+              console.log(`   ✅ Worker ${worker.process.pid} disconnected`);
+              resolve();
+            });
+            worker.disconnect();
+          });
+        });
 
-    // Force exit after 5 seconds
-    setTimeout(() => {
-      console.log('   Force exiting...');
+      console.log(`   Waiting for ${disconnectPromises.length} workers to disconnect...`);
+
+      // ASYNC/AWAIT LEARNING: Wait for ALL workers to disconnect
+      await Promise.all(disconnectPromises);
+
+      console.log('   All workers disconnected successfully');
       process.exit(0);
-    }, 5000);
+    } catch (error) {
+      console.error('   Error during shutdown:', error);
+      process.exit(1);
+    }
   });
 
 } else {

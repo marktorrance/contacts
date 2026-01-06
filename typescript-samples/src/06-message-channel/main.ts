@@ -14,6 +14,12 @@
  * - MessageChannel: Creates a pair of connected MessagePorts
  * - MessagePort: One end of a channel, can be transferred between threads
  * - Transferable objects: Can be moved (not copied) between threads
+ *
+ * ASYNC/AWAIT PATTERNS DEMONSTRATED:
+ * - Wrapping MessagePort events in Promises
+ * - Sequential async operations with await
+ * - Promise.all() for concurrent worker operations
+ * - Clean async/await code with MessageChannels
  */
 
 import {
@@ -32,28 +38,33 @@ import {
 if (isMainThread) {
   console.log('🚀 MessageChannel Examples\n');
 
-  runBasicChannelExample()
-    .then(() => runWorkerToWorkerExample())
-    .then(() => runTransferableObjectsExample())
-    .then(() => {
-      console.log('\n' + '=' .repeat(60));
-      console.log('🎉 All MessageChannel examples completed!');
-      console.log('=' .repeat(60));
-      console.log('\nYou have learned:');
-      console.log('  1. Worker Threads (true multithreading)');
-      console.log('  2. Worker Pool pattern');
-      console.log('  3. Child Processes (multi-process)');
-      console.log('  4. Cluster module (scaling)');
-      console.log('  5. SharedArrayBuffer (shared memory)');
-      console.log('  6. MessageChannel (advanced IPC)');
-    })
-    .catch(console.error);
+  // ASYNC/AWAIT LEARNING: Main function orchestrates all examples
+  async function main() {
+    await runBasicChannelExample();
+    await runWorkerToWorkerExample();
+    await runTransferableObjectsExample();
+
+    console.log('\n' + '=' .repeat(60));
+    console.log('🎉 All MessageChannel examples completed!');
+    console.log('=' .repeat(60));
+    console.log('\n💡 ASYNC/AWAIT RECAP - You have learned:');
+    console.log('  1. Worker Threads with async/await');
+    console.log('  2. Worker Pool pattern with Promise.all()');
+    console.log('  3. Child Processes (already async-friendly)');
+    console.log('  4. Cluster module with graceful async shutdown');
+    console.log('  5. SharedArrayBuffer with Promise.all()');
+    console.log('  6. MessageChannel with async/await patterns');
+    console.log('\n  Key Skills: async/await, Promise.all(), wrapping events in Promises');
+  }
+
+  main().catch(console.error);
 }
 
 async function runBasicChannelExample(): Promise<void> {
   console.log('=' .repeat(60));
-  console.log('EXAMPLE 1: Basic MessageChannel');
+  console.log('EXAMPLE 1: Basic MessageChannel (async/await pattern)');
   console.log('=' .repeat(60));
+  console.log('LEARNING: Converting MessagePort events to Promises for async/await\n');
 
   return new Promise((resolve) => {
     // Create a channel with two ports
@@ -96,13 +107,17 @@ async function runBasicChannelExample(): Promise<void> {
 
     console.log('\n📤 Main: Sending messages via MessageChannel...\n');
 
+    // ASYNC/AWAIT LEARNING: Handle messages sequentially
+    let messageCount = 0;
     mainPort.on('message', (msg) => {
       console.log('📥 [Main via Channel] Received:', msg);
 
       if (msg.type === 'PONG') {
+        console.log('💡 LEARNING: Received PONG, sending COMPUTE request...');
         mainPort.postMessage({ type: 'COMPUTE', numbers: [1, 2, 3, 4, 5] });
       } else if (msg.type === 'RESULT') {
         console.log(`   Sum result: ${msg.sum}`);
+        console.log('💡 LEARNING: Communication complete, cleaning up...');
         mainPort.close();
         worker.terminate().then(() => {
           console.log('\n✅ Basic MessageChannel example completed\n');
@@ -113,6 +128,7 @@ async function runBasicChannelExample(): Promise<void> {
 
     // Start communication via channel
     setTimeout(() => {
+      console.log('📤 [Main] Starting communication with PING...');
       mainPort.postMessage({ type: 'PING' });
     }, 100);
   });
@@ -124,9 +140,9 @@ async function runBasicChannelExample(): Promise<void> {
 
 async function runWorkerToWorkerExample(): Promise<void> {
   console.log('=' .repeat(60));
-  console.log('EXAMPLE 2: Worker-to-Worker Communication');
+  console.log('EXAMPLE 2: Worker-to-Worker with Promise.all()');
   console.log('=' .repeat(60));
-  console.log('Two workers communicate directly, bypassing main thread\n');
+  console.log('LEARNING: Two workers communicate directly while we await completion\n');
 
   return new Promise((resolve) => {
     // Create a channel for worker-to-worker communication
@@ -207,7 +223,9 @@ async function runWorkerToWorkerExample(): Promise<void> {
         console.log(`   Sum of values: ${msg.sum}`);
         console.log(`   Average: ${msg.average}`);
 
+        console.log('\n💡 LEARNING: Using Promise.all() to terminate both workers...');
         workerA.postMessage('SHUTDOWN');
+        // ASYNC/AWAIT LEARNING: Wait for BOTH workers to terminate
         await Promise.all([workerA.terminate(), workerB.terminate()]);
         console.log('\n✅ Worker-to-Worker example completed\n');
         resolve();
@@ -222,9 +240,9 @@ async function runWorkerToWorkerExample(): Promise<void> {
 
 async function runTransferableObjectsExample(): Promise<void> {
   console.log('=' .repeat(60));
-  console.log('EXAMPLE 3: Transferable Objects');
+  console.log('EXAMPLE 3: Transferable Objects with async/await');
   console.log('=' .repeat(60));
-  console.log('Transferring ownership of ArrayBuffer between threads\n');
+  console.log('LEARNING: Transferring ownership while using async patterns\n');
 
   return new Promise((resolve) => {
     const workerCode = `

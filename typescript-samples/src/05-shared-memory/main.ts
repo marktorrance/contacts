@@ -18,6 +18,12 @@
  * - Atomics.compareExchange: Compare-and-swap (CAS)
  * - Atomics.wait/notify: Thread synchronization (like mutex)
  *
+ * ASYNC/AWAIT PATTERNS DEMONSTRATED:
+ * - Promise.all() for waiting on multiple workers
+ * - async/await with shared memory workers
+ * - Sequential async operations with await
+ * - Combining multithreading with modern async patterns
+ *
  * CAUTION: Shared memory requires careful synchronization to avoid race conditions!
  */
 
@@ -30,14 +36,19 @@ import { Worker, isMainThread, parentPort, workerData } from 'worker_threads';
 if (isMainThread) {
   console.log('🚀 Shared Memory Examples\n');
 
-  runSharedCounterExample()
-    .then(() => runAtomicOperationsExample())
-    .then(() => runProducerConsumerExample())
-    .then(() => {
-      console.log('\n🎉 All Shared Memory examples completed!');
-      console.log('\nTIP: Run "npm run start:message-channel" to see MessageChannel examples');
-    })
-    .catch(console.error);
+  // ASYNC/AWAIT LEARNING: Chaining async operations sequentially
+  // Each .then() waits for the previous operation to complete
+  async function main() {
+    await runSharedCounterExample();
+    await runAtomicOperationsExample();
+    await runProducerConsumerExample();
+
+    console.log('\n🎉 All Shared Memory examples completed!');
+    console.log('💡 LEARNING: Used async/await to run examples sequentially');
+    console.log('\nTIP: Run "npm run start:message-channel" to see MessageChannel examples');
+  }
+
+  main().catch(console.error);
 }
 
 async function runSharedCounterExample(): Promise<void> {
@@ -55,7 +66,8 @@ async function runSharedCounterExample(): Promise<void> {
   const incrementsPerWorker = 10000;
 
   console.log(`\n📤 Starting ${numWorkers} workers, each incrementing counters ${incrementsPerWorker.toLocaleString()} times`);
-  console.log(`   Expected final value: ${(numWorkers * incrementsPerWorker).toLocaleString()}\n`);
+  console.log(`   Expected final value: ${(numWorkers * incrementsPerWorker).toLocaleString()}`);
+  console.log('💡 LEARNING: Using Promise.all() to wait for all workers to complete\n');
 
   const workerCode = `
     const { parentPort, workerData } = require('worker_threads');
@@ -72,6 +84,7 @@ async function runSharedCounterExample(): Promise<void> {
     parentPort.postMessage({ done: true, workerId: workerData.workerId });
   `;
 
+  // ASYNC/AWAIT LEARNING: Create an array of promises for each worker
   const workers: Promise<void>[] = [];
 
   for (let i = 0; i < numWorkers; i++) {
@@ -94,6 +107,7 @@ async function runSharedCounterExample(): Promise<void> {
     );
   }
 
+  // ASYNC/AWAIT LEARNING: Wait for ALL workers to complete before checking results
   await Promise.all(workers);
 
   console.log('\n📊 Results:');

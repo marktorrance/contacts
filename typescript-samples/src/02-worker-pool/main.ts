@@ -12,6 +12,12 @@
  * - Limits concurrent threads to prevent resource exhaustion
  * - Queues tasks when all workers are busy
  * - Ideal for high-throughput applications
+ *
+ * ASYNC/AWAIT PATTERNS DEMONSTRATED:
+ * - async/await with Promise-based task submission
+ * - Promise.all() to wait for multiple concurrent tasks
+ * - Graceful shutdown with Promise.all()
+ * - Real-world production pattern combining async/await with worker pools
  */
 
 import { Worker, isMainThread, parentPort, workerData } from 'worker_threads';
@@ -134,9 +140,11 @@ class WorkerPool<T = any, R = any> extends EventEmitter {
 
   /**
    * Gracefully shutdown all workers
+   * ASYNC/AWAIT LEARNING: Promise.all() ensures all workers terminate before continuing
    */
   async shutdown(): Promise<void> {
     console.log('\n🛑 Shutting down worker pool...');
+    // Promise.all() waits for ALL workers to terminate in parallel
     await Promise.all(
       this.workers.map(w => w.worker.terminate())
     );
@@ -196,7 +204,8 @@ if (isMainThread) {
 
   const startTime = Date.now();
 
-  // Submit all tasks and collect promises
+  // ASYNC/AWAIT LEARNING: Submit all tasks and collect promises
+  // Each pool.runTask() returns a Promise that resolves when the task completes
   const taskPromises = tasks.map(async (task) => {
     console.log(`📤 Submitting Task #${task.taskNumber} (complexity: ${task.complexity})`);
     const result = await pool.runTask(task);
@@ -204,7 +213,10 @@ if (isMainThread) {
     return result;
   });
 
-  // Wait for all tasks to complete
+  console.log(`\n💡 LEARNING: Created ${taskPromises.length} promises, now waiting with Promise.all()...\n`);
+
+  // ASYNC/AWAIT LEARNING: Wait for ALL tasks to complete
+  // Promise.all() waits for the slowest task, giving us maximum parallelism
   Promise.all(taskPromises)
     .then((results) => {
       const totalTime = Date.now() - startTime;
@@ -218,6 +230,9 @@ if (isMainThread) {
       console.log(`Sum of individual task times: ${totalComputation}ms`);
       console.log(`Parallelization speedup: ${(totalComputation / totalTime).toFixed(2)}x`);
       console.log(`Pool stats:`, pool.getStats());
+
+      console.log('\n💡 ASYNC/AWAIT LEARNING: Worker pool handles task queueing automatically!');
+      console.log(`   With only 4 workers, we processed ${results.length} tasks efficiently.`);
 
       return pool.shutdown();
     })
